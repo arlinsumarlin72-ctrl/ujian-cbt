@@ -38,6 +38,15 @@ window.APP_CONFIG = { SUPABASE_URL: 'https://xxxx.supabase.co', SUPABASE_ANON_KE
    - Admin > Soal > Kelola: jenis soal (diagnosis, tatalaksana, dosis obat, dst) bisa dikoreksi per soal.
 4. Bagikan alamat situs; peserta daftar dengan nama + PIN.
 
+## Fitur Perlu dikoreksi
+- Soal yang **salah atau dikosongkan** di sesi umum yang sudah dikumpulkan masuk daftar koreksi milik peserta itu (tiap peserta punya daftar sendiri).
+- Soal dari sesi **terbaru** belum masuk. Baru jatuh tempo setelah peserta menyelesaikan sesi umum berikutnya. Latihan pribadi tidak dihitung sebagai sesi.
+- Banner "N soal perlu dikoreksi dari sesi sebelumnya" muncul di beranda dan di halaman hasil, dengan tombol ke `#/koreksi`.
+- Di `#/koreksi` soal tampil satu per layar. Pilih jawaban, kunci langsung muncul (keterangan "Jawabanmu dulu" dan status benar/salah baru tampil setelah memilih), lalu **Selanjutnya**. Di akhir ada ringkasan benar dan masih salah.
+- Jawaban benar: soal keluar dari daftar. Salah: tetap di daftar dan muncul lagi di koreksi berikutnya. Soal juga keluar bila di sesi yang lebih baru sudah dijawab benar.
+- Kunci hanya bisa dibuka untuk soal yang ada di daftar koreksi peserta itu (dicek di server).
+- Pemasangan database: jalankan `supabase/patch-2026-11-29-koreksi.sql` di SQL Editor Supabase (aman diulang, tidak mengubah fungsi lain). Sebelum itu dipasang, banner otomatis tersembunyi.
+
 ## Batasan jujur
 - Mode ketat hanya **mendeteksi**, tidak bisa memblokir aplikasi lain (batasan browser). iPhone tidak mendukung layar penuh, jadi hanya pindah tab/aplikasi yang terdeteksi.
 - Jenis soal ditebak dari kalimat tanya (kata kunci); koreksi manual lewat tab Soal bila perlu.
