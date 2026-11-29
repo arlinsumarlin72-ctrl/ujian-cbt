@@ -274,12 +274,13 @@
     }).join('');
     // Keterangan "perlu dikoreksi" (jawaban lama, status benar/salah) baru muncul setelah jawaban dipilih dan kunci tampil
     var after = R.key
-      ? '<span class="small muted">Jawabanmu dulu: ' + esc(q.mine === '-' ? 'kosong' : q.mine) + ' (perlu dikoreksi)</span>' +
+      ? '<span class="chip">' + esc(q.bank) + '</span>' +
+        '<span class="small muted">Jawabanmu dulu: ' + esc(q.mine === '-' ? 'kosong' : q.mine) + ' (perlu dikoreksi)</span>' +
         (R.picked === R.key ? '<span class="badge b-ok">Benar, keluar dari daftar</span>' : '<span class="badge b-bad">Salah, muncul lagi nanti</span>')
       : '';
     setMain('<div class="row row-c between"><h1 class="page-title">Koreksi soal</h1><span class="bold">' + (R.idx + 1) + ' dari ' + R.total + '</span></div>' +
       '<div class="progress"><i style="width:' + pct(R.idx, R.total) + '%"></i></div>' +
-      '<div class="qcard"><div class="row row-c"><span class="chip">' + esc(q.bank) + '</span><span class="small muted">Dari sesi: ' + esc(q.session) + '</span></div>' +
+      '<div class="qcard">' +
       '<p class="stem">' + esc(q.stem) + '</p>' + (img ? '<img class="qimg" src="' + img + '" alt="Gambar pada soal">' : '') +
       '<div class="opts" role="group" aria-label="Pilihan jawaban">' + opts + '</div>' +
       (after ? '<div class="row row-c" style="gap:10px">' + after + '</div>' : '') + '</div>' +
