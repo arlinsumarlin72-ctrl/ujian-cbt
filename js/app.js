@@ -202,9 +202,8 @@
     var ok = fresh();
     await guard(async function () {
       var list = (await Api.call('app_sessions')).filter(function (s) { return s.kind !== 'latihan'; });
-      var kc = await koreksiCount();
       if (!ok()) return;
-      var html = koreksiBanner(kc) + '<div class="col" style="gap:4px"><h1 class="page-title">Sesi ujian</h1><p class="page-sub">Pilih sesi yang dibuat admin. Soalnya sama untuk semua peserta.</p></div>';
+      var html = '<div class="col" style="gap:4px"><h1 class="page-title">Sesi ujian</h1><p class="page-sub">Pilih sesi yang dibuat admin. Soalnya sama untuk semua peserta.</p></div>';
       if (!list.length) {
         html += '<div class="card"><p class="bold">Belum ada sesi.</p><p class="muted">Admin belum membuat sesi ujian. Cek lagi nanti.</p></div>';
       } else {
@@ -229,77 +228,6 @@
       (s.ketat ? '<span class="badge b-warn">Mode ketat</span>' : '') +
       '<span>' + s.finished + ' peserta selesai</span></div></div><div class="row row-c">' + badge + action + '</div></div>';
   }
-
-  /* ---------- koreksi: soal salah/kosong dari sesi sebelumnya ---------- */
-  async function koreksiCount() {
-    try { var l = await Api.call('app_review_list'); return Array.isArray(l) ? l.length : 0; }
-    catch (e) { return 0; }   // skema koreksi belum dipasang atau gangguan jaringan: banner disembunyikan saja
-  }
-  function koreksiBanner(n) {
-    if (!n) return '';
-    return '<div class="notice row row-c between" style="gap:12px"><span><b>' + n + ' soal perlu dikoreksi</b> dari sesi sebelumnya (salah atau dikosongkan).</span>' +
-      '<a class="btn btn-primary btn-sm" href="#/koreksi">Koreksi sekarang</a></div>';
-  }
-  async function koreksiView() {
-    shell('home');
-    var ok = fresh();
-    await guard(async function () {
-      var list = await Api.call('app_review_list');
-      if (!ok()) return;
-      S.koreksi = { qs: list, idx: 0, picked: null, key: null, fixed: 0, again: 0, total: list.length, busy: false };
-      renderKoreksi();
-    });
-  }
-  function renderKoreksi() {
-    var R = S.koreksi;
-    if (!R) return;
-    if (!R.total) {
-      return setMain('<h1 class="page-title">Koreksi soal</h1><div class="card"><p class="bold">Tidak ada soal yang perlu dikoreksi.</p>' +
-        '<p class="muted">Soal yang salah atau kosong akan muncul di sini setelah kamu menyelesaikan sesi berikutnya.</p><div><a class="btn btn-primary" href="#/home">Ke beranda</a></div></div>');
-    }
-    if (R.idx >= R.qs.length) {
-      return setMain('<h1 class="page-title">Koreksi selesai</h1><div class="card"><div class="row"><div class="stat"><span class="page-sub">Sudah benar</span><b style="color:var(--primary-dark)">' + R.fixed + ' / ' + R.total + '</b><span class="small muted">keluar dari daftar koreksi</span></div>' +
-        '<div class="stat"><span class="page-sub">Masih salah</span><b>' + R.again + '</b><span class="small muted">muncul lagi di koreksi berikutnya</span></div></div>' +
-        '<div><a class="btn btn-primary" href="#/home">Ke beranda</a></div></div>');
-    }
-    var q = R.qs[R.idx], letters = ['A', 'B', 'C', 'D', 'E'], img = safeImg(q.image);
-    var opts = q.options.map(function (t, i) {
-      var L = letters[i], cls = '', tag = '';
-      if (R.key) {
-        if (L === R.key) { cls = 'key'; tag = R.picked === R.key ? 'Kunci (jawabanmu)' : 'Kunci'; }
-        else if (L === R.picked) { cls = 'wrong'; tag = 'Jawabanmu'; }
-      }
-      return '<button type="button" class="opt ' + cls + '" data-act="rv-pick" data-v="' + L + '"' + (R.key || R.busy ? ' disabled' : '') +
-        '><span class="l">' + L + '</span><span class="t">' + esc(t) + '</span>' + (tag ? '<span class="tag">' + tag + '</span>' : '') + '</button>';
-    }).join('');
-    // Keterangan "perlu dikoreksi" (jawaban lama, status benar/salah) baru muncul setelah jawaban dipilih dan kunci tampil
-    var after = R.key
-      ? '<span class="chip">' + esc(q.bank) + '</span>' +
-        '<span class="small muted">Jawabanmu dulu: ' + esc(q.mine === '-' ? 'kosong' : q.mine) + ' (perlu dikoreksi)</span>' +
-        (R.picked === R.key ? '<span class="badge b-ok">Benar, keluar dari daftar</span>' : '<span class="badge b-bad">Salah, muncul lagi nanti</span>')
-      : '';
-    setMain('<div class="row row-c between"><h1 class="page-title">Koreksi soal</h1><span class="bold">' + (R.idx + 1) + ' dari ' + R.total + '</span></div>' +
-      '<div class="progress"><i style="width:' + pct(R.idx, R.total) + '%"></i></div>' +
-      '<div class="qcard">' +
-      '<p class="stem">' + esc(q.stem) + '</p>' + (img ? '<img class="qimg" src="' + img + '" alt="Gambar pada soal">' : '') +
-      '<div class="opts" role="group" aria-label="Pilihan jawaban">' + opts + '</div>' +
-      (after ? '<div class="row row-c" style="gap:10px">' + after + '</div>' : '') + '</div>' +
-      '<div class="nav-actions"><a class="btn" href="#/home">Keluar</a>' +
-      '<button class="btn btn-primary" type="button" data-act="rv-next"' + (R.key ? '' : ' disabled') + '>' + (R.idx === R.qs.length - 1 ? 'Selesai' : 'Selanjutnya') + '</button></div>');
-  }
-  H['rv-pick'] = async function (el) {
-    var R = S.koreksi; if (!R || R.key || R.busy) return;
-    var q = R.qs[R.idx], v = el.dataset.v;
-    R.busy = true;
-    try {
-      var d = await Api.call('app_review_check', { p_qid: q.id, p_answer: v });
-      R.picked = v; R.key = d.key;
-      if (d.ok) R.fixed++; else R.again++;
-    } catch (e) { toast(e.message, true); }
-    R.busy = false;
-    renderKoreksi();
-  };
-  H['rv-next'] = function () { var R = S.koreksi; if (!R || !R.key) return; R.idx++; R.picked = null; R.key = null; renderKoreksi(); window.scrollTo(0, 0); };
 
   /* ---------- ujian ---------- */
   var FLAG_SVG = '<svg class="flag-ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 21V3.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/><path class="flag-fill" d="M5 4h13l-3 4.5 3 4.5H5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
@@ -1141,7 +1069,7 @@
     }).join('');
 
     var status = '';
-    if (key) status = sel === key ? '<span class="badge b-ok">Benar</span>' : '<span class="badge b-bad">Salah</span>' + (E.session.kind === 'latihan' ? '' : '<span class="badge b-warn" title="Soal ini akan masuk daftar koreksi setelah sesi berikutnya selesai">Perlu dikoreksi</span>');
+    if (key) status = sel === key ? '<span class="badge b-ok">Benar</span>' : '<span class="badge b-bad">Salah</span>';
     var peerChip = pe ? '<span class="chip chip-peer" title="Dari peserta yang sudah menyelesaikan soal ini">' + pct(pe.ok, pe.n) + '% peserta benar · ' + pe.ok + ' dari ' + pe.n + '</span>' : '';
     var spotTag = (E.spot && E.spot.no === E.idx + 1) ? '<span class="badge b-spot">📣 Sedang dibahas</span>' : '';
     var hrow = (!lockedQ && key && E.rc && E.rc.qs) ? E.rc.qs.filter(function (r) { return r.no === E.idx + 1; })[0] : null;
@@ -1571,8 +1499,6 @@
       S.result.id = id;
       S.result.pid = pid || null;
       S.result.base = pid ? '#/tinjaupeserta/' + id + '/' + pid : '#/tinjau/' + id;
-      S.result.kc = pid ? 0 : await koreksiCount();
-      if (!ok()) return;
       renderResult();
     });
   }
@@ -1702,7 +1628,7 @@
     if (r.discuss_secs > 0) notes.push('Waktu diskusi <b>' + dur(r.discuss_secs) + '</b> tidak dihitung dalam waktu mengerjakanmu.');
     if (r.ketat) notes.push(r.viol ? 'Mode ketat: terdeteksi <b>' + r.viol + ' kali</b> keluar dari halaman ujian.' : 'Mode ketat: tidak ada keluar halaman yang terdeteksi.');
 
-    setMain(koreksiBanner(r.kc) + P(
+    setMain(P(
       '<div class="row row-c between"><div class="col" style="gap:4px"><span class="page-sub">' + esc(r.title) + '</span><h1 class="page-title">Hasil akhir' + (r.person ? ': ' + esc(r.person) : '') + '</h1></div>' +
       '<div class="row" style="gap:8px">' + (r.pid ? '<a class="btn" href="#/admin/sesi">Kembali ke admin</a>' : '<button class="btn" type="button" data-act="drill-sesi" data-v="' + id + '"' + (correct >= total ? ' disabled' : '') + '>Latih soal yang salah</button>') + '<a class="btn" href="' + base + '">Tinjau semua soal</a>' + (drillKind ? '<a class="btn btn-primary" href="#/latihan">Kembali ke Latihan</a>' : '<a class="btn btn-primary" href="#/peringkat/' + id + '">Lihat peringkat</a>') + '</div></div>' +
       '<div class="row"><div class="stat"><span class="page-sub">Skor</span><b style="color:var(--primary-dark)">' + correct + ' / ' + total + '</b><span class="small muted">' + pct(correct, total) + ' persen benar</span></div>' +
@@ -1777,7 +1703,6 @@
     var cards = list.map(function (q) {
       var img = safeImg(q.image), s = rvStatus(q);
       var st = s === 'blank' ? '<span class="badge b-warn">Tidak dijawab</span>' : (s === 'ok' ? '<span class="badge b-ok">Benar</span>' : '<span class="badge b-bad">Salah</span>');
-      if (s !== 'ok' && !v.pid && !/^(Soal salah|Soal bendera|Soal bercatatan|Soal baru|Ulang sesi|Campuran)( · .+)? · \d\d\/\d\d \d\d:\d\d$/.test(v.title || '')) st += '<span class="badge b-warn" title="Soal ini akan masuk daftar koreksi setelah sesi berikutnya selesai">Perlu dikoreksi</span>';
       var pe = v.peers && v.peers[q.id]; if (pe && !(pe.n >= 2)) pe = null;
       var opts = q.options.map(function (t, i) {
         var L = letters[i], cls = '', tag = '';
@@ -2020,7 +1945,6 @@
       case 'ujian': return examView(r.a);
       case 'hasil': return resultView(r.a);
       case 'latihan': return drillView();
-      case 'koreksi': return koreksiView();
       case 'tinjau': return reviewView(r.a, r.b);
       case 'hasilpeserta':
         if (S.me.role !== 'admin') return go('#/home');
