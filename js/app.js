@@ -1140,7 +1140,7 @@
     }).join('');
 
     var status = '';
-    if (key) status = sel === key ? '<span class="badge b-ok">Benar</span>' : '<span class="badge b-bad">Salah</span>';
+    if (key) status = sel === key ? '<span class="badge b-ok">Benar</span>' : '<span class="badge b-bad">Salah</span>' + (E.session.kind === 'latihan' ? '' : '<span class="badge b-warn" title="Soal ini akan masuk daftar koreksi setelah sesi berikutnya selesai">Perlu dikoreksi</span>');
     var peerChip = pe ? '<span class="chip chip-peer" title="Dari peserta yang sudah menyelesaikan soal ini">' + pct(pe.ok, pe.n) + '% peserta benar · ' + pe.ok + ' dari ' + pe.n + '</span>' : '';
     var spotTag = (E.spot && E.spot.no === E.idx + 1) ? '<span class="badge b-spot">📣 Sedang dibahas</span>' : '';
     var hrow = (!lockedQ && key && E.rc && E.rc.qs) ? E.rc.qs.filter(function (r) { return r.no === E.idx + 1; })[0] : null;
@@ -1776,6 +1776,7 @@
     var cards = list.map(function (q) {
       var img = safeImg(q.image), s = rvStatus(q);
       var st = s === 'blank' ? '<span class="badge b-warn">Tidak dijawab</span>' : (s === 'ok' ? '<span class="badge b-ok">Benar</span>' : '<span class="badge b-bad">Salah</span>');
+      if (s !== 'ok' && !v.pid && !/^(Soal salah|Soal bendera|Soal bercatatan|Soal baru|Ulang sesi|Campuran)( · .+)? · \d\d\/\d\d \d\d:\d\d$/.test(v.title || '')) st += '<span class="badge b-warn" title="Soal ini akan masuk daftar koreksi setelah sesi berikutnya selesai">Perlu dikoreksi</span>';
       var pe = v.peers && v.peers[q.id]; if (pe && !(pe.n >= 2)) pe = null;
       var opts = q.options.map(function (t, i) {
         var L = letters[i], cls = '', tag = '';
