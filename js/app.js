@@ -1022,9 +1022,28 @@
         (S.me && S.me.role === 'admin' && E.session.kind !== 'latihan' ? '<div id="adminbar" class="admin-bar">' + adminBarInner(E) + '</div>' : ''));
   }
 
+  /* Catatan pengelola di awal teks soal, mis. "(PERLU DICEK: ...)": dipisah dari soal supaya tidak tampil saat mengerjakan */
+  function splitNote(stem) {
+    stem = stem == null ? '' : String(stem);
+    var m = /^\s*\(\s*PERLU DICEK\b/i.exec(stem);
+    if (!m) return { text: stem, note: '' };
+    var depth = 0, end = -1;
+    for (var i = stem.indexOf('('); i < stem.length; i++) {
+      var c = stem.charAt(i);
+      if (c === '(') depth++;
+      else if (c === ')') { depth--; if (depth === 0) { end = i; break; } }
+    }
+    if (end < 0) return { text: stem, note: '' };
+    var inner = stem.slice(stem.indexOf('(') + 1, end).replace(/^\s*PERLU DICEK\s*:?\s*/i, '').trim();
+    return { text: stem.slice(end + 1).replace(/^\s+/, ''), note: inner };
+  }
+  function noteBlock(note) {
+    return note ? '<div class="notice" role="note"><b>Perlu dicek:</b> ' + esc(note) + '</div>' : '';
+  }
+
   function stemHtml(E, q) {
     var hl = E.hl[q.id] || [], i = 0;
-    return esc(q.stem).replace(/(\S+)/g, function (m) {
+    return esc(splitNote(q.stem).text).replace(/(\S+)/g, function (m) {
       var k = i++;
       return '<span class="w' + (hl.indexOf(k) >= 0 ? ' hi' : '') + '" data-act="hl" data-v="' + k + '">' + m + '</span>';
     });
@@ -1109,7 +1128,7 @@
     var qHtml = lockedQ ? lockCard(E, q) :
       '<div class="row row-c qhead"><span class="chip">Asal file: ' + esc(q.file || q.bank) + '</span><span class="qno">Soal ' + (E.idx + 1) + '</span>' + flagBtn + hlBtn + handBtn + status + peerChip + spotTag + '</div>' + rvCard +
       '<p class="stem' + (E.hlOn ? ' hlmode' : '') + '">' + stemHtml(E, q) + '</p>' + (img ? '<img class="qimg zoomable" data-act="zoom" src="' + img + '" alt="Gambar pada soal (ketuk untuk memperbesar)">' : '') +
-      '<div class="opts" role="group" aria-label="Pilihan jawaban">' + opts + '</div>' + blockMsg + finBar + exBox + noteHtml;
+      '<div class="opts" role="group" aria-label="Pilihan jawaban">' + opts + '</div>' + (key ? noteBlock(splitNote(q.stem).note) : '') + blockMsg + finBar + exBox + noteHtml;
     if (lockedQ && finBar.indexOf('belum dibuka') < 0) qHtml += finBar;
 
     root.innerHTML = headHtml(E, total) +
@@ -1435,7 +1454,7 @@
     var noteList = notes.map(function (n) {
       return '<div class="col" style="gap:6px;border-top:1px solid var(--line-2);padding-top:10px"><div class="row row-c" style="gap:8px"><span class="chip">' + esc(n.system) + '</span><span class="chip chip-alt">' + esc(n.qtype) + '</span>' +
         '<span class="small muted">' + esc(new Date(n.at).toLocaleDateString('id-ID')) + '</span><button class="btn btn-sm" type="button" style="margin-left:auto" data-act="note-del" data-v="' + n.qid + '">Hapus catatan</button></div>' +
-        '<p class="small muted" style="margin:0">' + esc(n.stem) + (n.stem.length >= 240 ? '...' : '') + '</p><p class="notetxt">' + esc(n.body) + '</p></div>';
+        '<p class="small muted" style="margin:0">' + esc(splitNote(n.stem).text) + (n.stem.length >= 240 ? '...' : '') + '</p><p class="notetxt">' + esc(n.body) + '</p></div>';
     }).join('');
     setMain('<div class="col" style="gap:4px"><h1 class="page-title">Latihan</h1><p class="page-sub">Ulangi soal yang pernah salah, bendera, bercatatan, atau soal yang belum pernah kamu kerjakan. Kunci tampil per nomor, tanpa timer, tidak masuk peringkat.</p></div>' +
       '<div class="card"><div class="row between row-c" style="gap:10px"><h2 class="bold" style="font-size:18px">Perkembangan menguasai soal salah</h2><span class="bold">' + st.mastered + ' dari ' + st.ever_wrong + ' (' + mp + '%)</span></div>' +
@@ -1716,7 +1735,7 @@
       var noteBox = v.pid ? '' : '<details class="notebox"' + (nt ? ' open' : '') + '><summary>Catatan saya' + (nt ? ' <span class="dot-on"></span>' : '') + '</summary><textarea class="input" rows="3" maxlength="2000" placeholder="Catatan untuk soal ini (hanya kamu yang melihat)" aria-label="Catatan pribadi" data-input="rv-note" data-change="rv-note-flush" data-v="' + q.id + '">' + esc(nt || '') + '</textarea></details>';
       return '<div class="qcard" id="rq' + q.no + '" style="margin-bottom:14px"><div class="row row-c qhead"><span class="qno">Soal ' + q.no + '</span>' + (q.flag ? '<span class="flagmark" title="Kamu beri bendera">' + FLAG_SVG + '</span>' : '') + st +
         '<span class="chip">Asal file: ' + esc(q.file) + '</span><span class="chip chip-alt">' + esc(q.system) + '</span><span class="chip chip-alt">' + esc(q.qtype) + '</span>' + peerChip + '</div>' +
-        '<p class="stem">' + esc(q.stem) + '</p>' + (img ? '<img class="qimg zoomable" data-act="zoom" src="' + img + '" alt="Gambar pada soal (ketuk untuk memperbesar)">' : '') + '<div class="opts">' + opts + '</div>' + exBox + noteBox + '</div>';
+        '<p class="stem">' + esc(splitNote(q.stem).text) + '</p>' + (img ? '<img class="qimg zoomable" data-act="zoom" src="' + img + '" alt="Gambar pada soal (ketuk untuk memperbesar)">' : '') + '<div class="opts">' + opts + '</div>' + noteBlock(splitNote(q.stem).note) + exBox + noteBox + '</div>';
     }).join('');
     setMain(P('<div class="row row-c between"><div class="col" style="gap:4px"><span class="page-sub">' + esc(v.title) + '</span><h1 class="page-title">Tinjau semua soal' + (v.person ? ': ' + esc(v.person) : '') + '</h1></div>' +
       '<a class="btn" href="' + (v.pid ? '#/hasilpeserta/' + v.id + '/' + v.pid : '#/hasil/' + v.id) + '">Kembali ke hasil</a></div>' +
