@@ -168,6 +168,7 @@ h1, h2, h3, p { margin: 0; }
 .badge.b-warn[id=violbadge] { white-space: nowrap; }
 
 .notice { padding: 12px 16px; border-radius: 10px; background: var(--primary-soft); color: var(--primary-dark); font-weight: 600; font-size: 14px; }
+.notice-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line); }
 .only-mobile { display: none; }
 
 /* ---------- tabel ---------- */
